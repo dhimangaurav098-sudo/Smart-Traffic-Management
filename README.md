@@ -1,63 +1,55 @@
-# Smart Traffic Management System
+# TrafficFlow Java + MySQL Backend
 
-**Subject:** Introduction to Analysis and Algorithms (IAA)  
-**Project type:** Browser-based educational simulation  
-**Technologies:** HTML, CSS, JavaScript
+This backend adds a small REST API to the Smart Traffic Management IAA project.
 
-## 1. Problem statement
-Traffic congestion at road intersections can cause unnecessary waiting. This project demonstrates how basic algorithmic techniques can be used to model traffic-lane priority and shortest routes.
+## Requirements
+- JDK 17 or later
+- MySQL Server running locally
+- Apache Maven
+- MySQL Workbench is optional (use it to run/check SQL)
 
-## 2. Objectives
-- Simulate a four-way traffic intersection.
-- Select a lane based on the largest waiting vehicle queue.
-- Demonstrate a shortest-route calculation using Dijkstra's algorithm.
-- Display basic time-complexity information.
+## 1. Create the database
+Open MySQL Workbench, connect to your local MySQL server, open `src/main/resources/schema.sql`, and click the lightning-bolt Execute button.
 
-## 3. Algorithms used
+## 2. Configure database login
+Set environment variables before running the backend:
 
-### Greedy lane selection
-At each signal round, the simulator selects the lane with the highest vehicle count.
+**Windows Command Prompt (for the current terminal window):**
+```bat
+set DB_URL=jdbc:mysql://localhost:3306/traffic_management?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+set DB_USER=root
+set DB_PASSWORD=YOUR_MYSQL_PASSWORD
+```
+Replace `YOUR_MYSQL_PASSWORD` with the password you use for your local MySQL account. Do not upload your real password to GitHub.
 
-- Time complexity: **O(n)** for `n` lanes.
-- Extra space: **O(1)**.
+## 3. Build and start
+Open a terminal in this `backend` folder and run:
+```bash
+mvn clean package
+java -jar target/smart-traffic-backend-1.0.0-jar-with-dependencies.jar
+```
+The API runs at `http://localhost:8080`.
 
-This is a simplified greedy policy for demonstration; it is not a complete real-world traffic-control strategy.
+## 4. Test the API
+Open this URL in a browser:
+`http://localhost:8080/api/health`
+A successful response looks like:
+```json
+{"status":"ok","database":"connected"}
+```
 
-### Dijkstra's shortest path
-The road network is represented as a weighted, undirected graph. Dijkstra's algorithm finds a minimum-distance path between the selected locations.
+## API endpoints
+- `GET /api/health` — checks API and database connection.
+- `POST /api/traffic/snapshot` — stores one lane snapshot. JSON example:
+```json
+{"lane":"North","vehicleCount":12,"signalStatus":"GREEN"}
+```
+- `GET /api/traffic/history` — returns the latest 100 traffic snapshots.
+- `POST /api/routes` — stores a route. JSON example:
+```json
+{"start":"A","end":"C","path":"A -> B -> C","distanceKm":6}
+```
+- `GET /api/routes` — returns the latest 100 saved routes.
 
-- This implementation uses a simple scan to select the next unvisited vertex.
-- Time complexity: **O(V² + E)** for this implementation.
-- Space complexity: **O(V + E)** for the graph and supporting structures.
-
-## 4. Features
-- Four-way intersection simulation.
-- Vehicle counts and signal-state display.
-- Greedy lane-priority selection.
-- Add-vehicles and reset controls.
-- Shortest-route finder for a sample road network.
-- Responsive dashboard.
-
-## 5. How to run
-1. Download or clone this repository.
-2. Open `index.html` in a modern web browser.
-3. Use **Run next signal** to simulate the next signal round.
-4. Use **Add random vehicles** to change lane queues.
-5. Select start and destination locations and click **Find shortest route**.
-
-No server, database, or external package is required.
-
-## 6. Limitations
-- All traffic counts and road distances are sample data.
-- This is a learning prototype, not a live traffic monitoring system.
-- It does not connect to or control real traffic lights.
-- The greedy lane policy does not account for pedestrian crossings, emergency-vehicle protocols, or fairness constraints.
-
-## 7. Future scope
-- Use real traffic-count data from authorized sources.
-- Add emergency-vehicle and pedestrian-crossing rules.
-- Compare multiple signal-allocation strategies.
-- Add a map interface and more road nodes.
-
-## 8. Conclusion
-The project illustrates practical applications of greedy selection, graph representation, Dijkstra's shortest-path algorithm, and complexity analysis in a simplified traffic-management scenario.
+## Notes
+This is a local educational backend, not a production traffic-control service. It stores sample/simulated traffic data only. Keep database credentials private.
