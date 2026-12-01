@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Traffic Management System | IAA Project</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><div class="brand-icon">✦</div><div><strong>TrafficFlow</strong><small>SMART TRAFFIC MANAGEMENT</small></div></div>
+    <div class="top-actions"><span class="live-dot"></span><span>SIMULATION MODE</span><button class="outline-btn" id="resetBtn">↻ Reset</button></div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div>
+        <p class="eyebrow">INTRODUCTION TO ANALYSIS & ALGORITHMS · MINI PROJECT</p>
+        <h1>Smart Traffic <span>Management</span></h1>
+        <p class="hero-copy">An algorithm-based traffic intersection simulator that prioritizes busy lanes and finds efficient routes.</p>
+      </div>
+      <div class="hero-chip"><span>●</span> System operational</div>
+    </section>
+
+    <section class="stats-grid">
+      <article class="stat-card"><div class="stat-label">TOTAL VEHICLES</div><div class="stat-value" id="totalVehicles">42</div><div class="stat-note">Across 4 approaches</div></article>
+      <article class="stat-card"><div class="stat-label">ACTIVE GREEN SIGNAL</div><div class="stat-value" id="activeLane">North</div><div class="stat-note">Priority-based selection</div></article>
+      <article class="stat-card"><div class="stat-label">WAITING LANES</div><div class="stat-value" id="waitingLanes">3</div><div class="stat-note">Currently queued</div></article>
+      <article class="stat-card"><div class="stat-label">SIGNAL TIMER</div><div class="stat-value"><span id="timer">20</span><small class="unit"> sec</small></div><div class="stat-note">Simulation countdown</div></article>
+    </section>
+
+    <section class="content-grid">
+      <article class="panel intersection-panel">
+        <div class="panel-heading"><div><p class="eyebrow">LIVE SIMULATION</p><h2>Traffic intersection</h2></div><span class="pill">4-way junction</span></div>
+        <div class="intersection">
+          <div class="road road-vertical"></div><div class="road road-horizontal"></div>
+          <div class="center-mark">✚</div>
+          <div class="lane lane-north"><span class="lane-name">NORTH</span><span class="cars" id="carsNorth">🚗 🚙 🚕</span><span class="signal" id="signalNorth"><i></i><i></i><i></i></span><b id="countNorth">12 vehicles</b></div>
+          <div class="lane lane-south"><span class="lane-name">SOUTH</span><span class="cars" id="carsSouth">🚙 🚗</span><span class="signal" id="signalSouth"><i></i><i></i><i></i></span><b id="countSouth">8 vehicles</b></div>
+          <div class="lane lane-east"><span class="lane-name">EAST</span><span class="cars" id="carsEast">🚕 🚗 🚙 🚗</span><span class="signal" id="signalEast"><i></i><i></i><i></i></span><b id="countEast">15 vehicles</b></div>
+          <div class="lane lane-west"><span class="lane-name">WEST</span><span class="cars" id="carsWest">🚗 🚕</span><span class="signal" id="signalWest"><i></i><i></i><i></i></span><b id="countWest">7 vehicles</b></div>
+        </div>
+        <div class="legend"><span><i class="legend-dot green"></i>Green: active</span><span><i class="legend-dot red"></i>Red: waiting</span><span><i class="legend-dot yellow"></i>Yellow: transition</span></div>
+        <div class="controls"><button class="primary-btn" id="nextBtn">Run next signal →</button><button class="secondary-btn" id="addBtn">＋ Add random vehicles</button></div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-heading"><div><p class="eyebrow">ALGORITHM 01</p><h2>Lane priority queue</h2></div><span class="pill blue">Greedy approach</span></div>
+        <p class="muted">The lane with the highest vehicle count receives the next green signal.</p>
+        <div class="lane-list" id="laneList"></div>
+        <div class="logic-box"><strong>Selection rule</strong><code>nextLane = arg max(vehicleCount)</code><small>Time: O(n) · Space: O(1)</small></div>
+      </article>
+    </section>
+
+    <section class="content-grid lower-grid">
+      <article class="panel">
+        <div class="panel-heading"><div><p class="eyebrow">ALGORITHM 02</p><h2>Shortest route finder</h2></div><span class="pill blue">Dijkstra's algorithm</span></div>
+        <p class="muted">Select a start and destination to calculate the shortest route in this sample road network.</p>
+        <div class="route-controls">
+          <label>START<select id="routeStart"><option value="A">A · College</option><option value="B">B · Market</option><option value="C">C · Hospital</option><option value="D">D · Bus Stand</option><option value="E">E · Railway Station</option></select></label>
+          <label>DESTINATION<select id="routeEnd"><option value="C">C · Hospital</option><option value="A">A · College</option><option value="B">B · Market</option><option value="D">D · Bus Stand</option><option value="E">E · Railway Station</option></select></label>
+        </div>
+        <button class="primary-btn" id="findRouteBtn">Find shortest route</button>
+        <div class="route-result" id="routeResult">Choose locations and click “Find shortest route”.</div>
+        <div class="complexity"><span>Vertices: 5</span><span>Edges: 7</span><span>Complexity: O((V + E) log V)</span></div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-heading"><div><p class="eyebrow">IAA CONCEPTS</p><h2>Algorithm analysis</h2></div></div>
+        <div class="concept"><div class="concept-icon">↗</div><div><strong>Greedy selection</strong><p>Chooses the lane with the largest queue at each signal round.</p></div></div>
+        <div class="concept"><div class="concept-icon">⌕</div><div><strong>Graph & shortest path</strong><p>Models roads as vertices and weighted edges; Dijkstra finds a minimum-distance route.</p></div></div>
+        <div class="concept"><div class="concept-icon">⌁</div><div><strong>Complexity analysis</strong><p>Compares the time and space resources required as input size grows.</p></div></div>
+        <div class="note-box">Educational prototype only. It simulates traffic decisions and does not connect to or control real traffic lights.</div>
+      </article>
+    </section>
+
+    <section class="panel project-info">
+      <div><p class="eyebrow">PROJECT DETAILS</p><h2>About this project</h2><p class="muted">Smart Traffic Management System demonstrates how core Analysis and Design of Algorithms concepts can be applied to a common urban traffic problem.</p></div>
+      <div class="detail-grid"><div><small>SUBJECT</small><strong>Introduction to Analysis & Algorithms</strong></div><div><small>TECHNOLOGIES</small><strong>HTML · CSS · JavaScript</strong></div><div><small>MODULES</small><strong>Signal priority · Route finder · Analysis</strong></div><div><small>PROJECT TYPE</small><strong>Browser-based simulation</strong></div></div>
+    </section>
+    <footer>TrafficFlow · IAA Mini Project <span>Built for learning and demonstration</span></footer>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>
