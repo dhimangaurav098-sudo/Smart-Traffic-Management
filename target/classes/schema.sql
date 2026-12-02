@@ -1,0 +1,19 @@
+CREATE DATABASE IF NOT EXISTS traffic_management;
+USE traffic_management;
+
+CREATE TABLE IF NOT EXISTS traffic_snapshots (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  lane VARCHAR(20) NOT NULL,
+  vehicle_count INT NOT NULL,
+  signal_status VARCHAR(20) NOT NULL,
+  recorded_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS route_history (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  start_node VARCHAR(10) NOT NULL,
+  end_node VARCHAR(10) NOT NULL,
+  route_path VARCHAR(500) NOT NULL,
+  distance_km DECIMAL(10,2) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

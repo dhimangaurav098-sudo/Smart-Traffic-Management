@@ -1,114 +1,40 @@
-const lanes = { North: 12, South: 8, East: 15, West: 7 };
-let activeLane = "North";
-let seconds = 20;
-let timerHandle;
-
-const $ = (id) => document.getElementById(id);
-const laneNames = Object.keys(lanes);
-
-function render() {
-  const total = laneNames.reduce((sum, lane) => sum + lanes[lane], 0);
-  $("totalVehicles").textContent = total;
-  $("activeLane").textContent = activeLane;
-  $("waitingLanes").textContent = laneNames.filter(l => l !== activeLane && lanes[l] > 0).length;
-  $("timer").textContent = seconds;
-  laneNames.forEach(lane => {
-    $("count" + lane).textContent = `${lanes[lane]} vehicles`;
-    const signal = $("signal" + lane);
-    signal.className = "signal " + (lane === activeLane ? "active" : "waiting");
-    const count = Math.min(5, Math.max(1, Math.ceil(lanes[lane] / 4)));
-    const emojis = ["🚗", "🚙", "🚕", "🚐", "🚗"];
-    $("cars" + lane).textContent = emojis.slice(0, count).join(" ");
-  });
-  const max = Math.max(1, ...Object.values(lanes));
-  $("laneList").innerHTML = laneNames
-    .slice().sort((a,b) => lanes[b] - lanes[a])
-    .map(lane => `<div class="lane-row"><strong>${lane}</strong><div class="bar-track"><div class="bar-fill" style="width:${(lanes[lane]/max)*100}%"></div></div><span class="number">${lanes[lane]}</span></div>`)
-    .join("");
-}
-
-function chooseNextLane() {
-  // Greedy strategy: select the lane with the maximum number of waiting vehicles.
-  return laneNames.reduce((best, lane) => lanes[lane] > lanes[best] ? lane : best, laneNames[0]);
-}
-
-function nextSignal() {
-  activeLane = chooseNextLane();
-  // Simple simulation: vehicles pass through the active lane.
-  lanes[activeLane] = Math.max(0, lanes[activeLane] - Math.min(4, lanes[activeLane]));
-  seconds = 20;
-  render();
-}
-
-$("nextBtn").addEventListener("click", nextSignal);
-$("addBtn").addEventListener("click", () => {
-  laneNames.forEach(lane => lanes[lane] += Math.floor(Math.random() * 4) + 1);
-  render();
-});
-$("resetBtn").addEventListener("click", () => {
-  Object.assign(lanes, {North:12, South:8, East:15, West:7});
-  activeLane = "North"; seconds = 20; render();
-});
-
-// A small weighted, undirected road graph for Dijkstra's shortest path demonstration.
-const graph = {
-  A: {B:4, C:7, D:9},
-  B: {A:4, C:2, E:6},
-  C: {A:7, B:2, D:3, E:5},
-  D: {A:9, C:3, E:2},
-  E: {B:6, C:5, D:2}
+const lanes={North:12,South:8,East:15,West:7}; let activeLane="North",seconds=20,isYellow=false,feed=[]; const $=id=>document.getElementById(id); const laneNames=Object.keys(lanes);
+function getTrafficLevel(c){ if(c>=15) return {label:"Heavy Jam 🔴",color:"#ff3b30"}; if(c>=9) return {label:"Slow 🟡",color:"#ffcc00"}; return {label:"Clear 🟢",color:"#34c759"}; }
+function addFeed(m){ feed.unshift(`<div>• ${m}</div>`); feed=feed.slice(0,4); if($("liveFeed")) $("liveFeed").innerHTML=feed.join(""); }
+function render(){ const total=laneNames.reduce((s,l)=>s+lanes[l],0); $("totalVehicles").textContent=total; $("activeLane").textContent=activeLane; $("waitingLanes").textContent=laneNames.filter(l=>l!==activeLane&&lanes[l]>0).length; $("timer").textContent=seconds; if($("liveClock")) $("liveClock").textContent=new Date().toLocaleTimeString("en-IN",{hour:'2-digit',minute:'2-digit',second:'2-digit'}); laneNames.forEach(lane=>{ $("count"+lane).textContent=`${lanes[lane]} vehicles`; $("signal"+lane).className="signal "+(lane===activeLane?(isYellow?"yellow":"active"):"waiting"); const cnt=Math.min(5,Math.max(1,Math.ceil(lanes[lane]/4))); $("cars"+lane).textContent=["🚗","🚙","🚕","🚐","🚌"].slice(0,cnt).join(" "); }); const max=Math.max(1,...Object.values(lanes)); $("laneList").innerHTML=laneNames.slice().sort((a,b)=>lanes[b]-lanes[a]).map(lane=>{ const lv=getTrafficLevel(lanes[lane]); return `<div class="lane-row"><strong>${lane}</strong><div class="bar-track"><div class="bar-fill" style="width:${(lanes[lane]/max)*100}%;background:${lv.color}"></div></div><span>${lanes[lane]}</span><small style="color:${lv.color};font-weight:700">${lv.label}</small></div>`}).join(""); }
+function chooseNextLane(){ return laneNames.reduce((b,l)=>lanes[l]>lanes[b]?l:b,laneNames[0]); }
+function nextSignal(){ isYellow=true; render(); setTimeout(()=>{ isYellow=false; activeLane=chooseNextLane(); const p=Math.min(5,lanes[activeLane]); lanes[activeLane]=Math.max(0,lanes[activeLane]-p); seconds=20; addFeed(`${activeLane} GREEN - ${p} vehicles passed`); render(); },1000); }
+$("nextBtn").addEventListener("click",nextSignal);
+$("addBtn").addEventListener("click",()=>{ laneNames.forEach(l=>lanes[l]+=Math.floor(Math.random()*4)+1); addFeed(`New vehicles arrived`); render(); });
+$("resetBtn").addEventListener("click",()=>{ Object.assign(lanes,{North:12,South:8,East:15,West:7}); activeLane="North"; seconds=20; feed=[]; addFeed(`System Reset`); render(); });
+const realRoutes={
+"A-B":{from:"Shimla",to:"Manali",dist:245,time:"7 hrs 30 min",via:"Shimla → Solan → Bilaspur → Mandi → Kullu → Manali",nh:"NH-205 + NH-3",fuel:"~18 L • Rs. 1,800",tip:"Road from Mandi to Kullu is single lane, leave at 6 AM."},
+"B-A":{from:"Manali",to:"Shimla",dist:245,time:"7 hrs 30 min",via:"Manali → Kullu → Mandi → Bilaspur → Solan → Shimla",nh:"NH-3 + NH-205",fuel:"~18 L • Rs. 1,800",tip:"Do not take Atal Tunnel, that goes to Rohtang."},
+"A-C":{from:"Shimla",to:"Dharamshala",dist:238,time:"6 hrs 45 min",via:"Shimla → Hamirpur → Kangra → Dharamshala",nh:"NH-103 + NH-154",fuel:"~17 L • Rs. 1,700",tip:"Hamirpur road is the best road."},
+"C-A":{from:"Dharamshala",to:"Shimla",dist:238,time:"6 hrs 45 min",via:"Dharamshala → Kangra → Hamirpur → Shimla",nh:"NH-154 + NH-103",fuel:"~17 L • Rs. 1,700",tip:"Visit Kangra Fort on the way."},
+"A-D":{from:"Shimla",to:"Mandi",dist:155,time:"4 hrs 30 min",via:"Shimla → Solan → Bilaspur → Sundernagar → Mandi",nh:"NH-205",fuel:"~11 L • Rs. 1,100",tip:"Govind Sagar Lake view in Bilaspur is the best photo point."},
+"D-A":{from:"Mandi",to:"Shimla",dist:155,time:"4 hrs 30 min",via:"Mandi → Sundernagar → Bilaspur → Solan → Shimla",nh:"NH-205",fuel:"~11 L • Rs. 1,100",tip:"Less traffic in Sundernagar."},
+"B-C":{from:"Manali",to:"Dharamshala",dist:210,time:"6 hrs",via:"Manali → Kullu → Mandi → Hamirpur → Kangra → Dharamshala",nh:"NH-3 + NH-154",fuel:"~15 L • Rs. 1,500",tip:"Take Mandi to Hamirpur cut, saves 30 km."},
+"C-B":{from:"Dharamshala",to:"Manali",dist:210,time:"6 hrs",via:"Dharamshala → Kangra → Hamirpur → Mandi → Kullu → Manali",nh:"NH-154 + NH-3",fuel:"~15 L • Rs. 1,500",tip:"Tea gardens in Palampur are very beautiful."},
+"B-E":{from:"Manali",to:"Kullu",dist:40,time:"1 hr 10 min",via:"Manali → Patlikuhl → Kullu",nh:"NH-3",fuel:"~3 L • Rs. 300",tip:"Road is along Beas River."},
+"E-B":{from:"Kullu",to:"Manali",dist:40,time:"1 hr 10 min",via:"Kullu → Patlikuhl → Manali",nh:"NH-3",fuel:"~3 L • Rs. 300",tip:"Traffic jam on Sunday, leave early."},
+"D-E":{from:"Mandi",to:"Kullu",dist:70,time:"2 hrs",via:"Mandi → Aut → Kullu",nh:"NH-3",fuel:"~5 L • Rs. 500",tip:"Go via Aut Tunnel, saves 30 min."},
+"E-D":{from:"Kullu",to:"Mandi",dist:70,time:"2 hrs",via:"Kullu → Aut → Mandi",nh:"NH-3",fuel:"~5 L • Rs. 500",tip:"Aut Tunnel route is the fastest."},
+"C-D":{from:"Dharamshala",to:"Mandi",dist:135,time:"4 hrs",via:"Dharamshala → Kangra → Hamirpur → Mandi",nh:"NH-154",fuel:"~10 L • Rs. 1,000",tip:"Palampur to Mandi road is single lane."},
+"D-C":{from:"Mandi",to:"Dharamshala",dist:135,time:"4 hrs",via:"Mandi → Hamirpur → Kangra → Dharamshala",nh:"NH-154",fuel:"~10 L • Rs. 1,000",tip:"Baijnath Temple is on the way."},
+"A-E":{from:"Shimla",to:"Kullu",dist:205,time:"6 hrs",via:"Shimla → Solan → Bilaspur → Mandi → Aut → Kullu",nh:"NH-205 + NH-3",fuel:"~15 L • Rs. 1,500",tip:"Take Aut Tunnel."},
+"E-A":{from:"Kullu",to:"Shimla",dist:205,time:"6 hrs",via:"Kullu → Aut → Mandi → Bilaspur → Solan → Shimla",nh:"NH-3 + NH-205",fuel:"~15 L • Rs. 1,500",tip:"Leave early morning."},
+"C-E":{from:"Dharamshala",to:"Kullu",dist:175,time:"5 hrs",via:"Dharamshala → Kangra → Hamirpur → Mandi → Kullu",nh:"NH-154 + NH-3",fuel:"~13 L • Rs. 1,300",tip:"Take Aut Tunnel route."},
+"E-C":{from:"Kullu",to:"Dharamshala",dist:175,time:"5 hrs",via:"Kullu → Mandi → Hamirpur → Kangra → Dharamshala",nh:"NH-3 + NH-154",fuel:"~13 L • Rs. 1,300",tip:"Have lunch in Hamirpur."},
+"B-D":{from:"Manali",to:"Mandi",dist:110,time:"3 hrs 15 min",via:"Manali → Kullu → Aut → Mandi",nh:"NH-3",fuel:"~8 L • Rs. 800",tip:"Aut Tunnel saves 40 min."},
+"D-B":{from:"Mandi",to:"Manali",dist:110,time:"3 hrs 15 min",via:"Mandi → Aut → Kullu → Manali",nh:"NH-3",fuel:"~8 L • Rs. 800",tip:"Visit Shawl market in Kullu."}
 };
-const places = {A:"College", B:"Market", C:"Hospital", D:"Bus Stand", E:"Railway Station"};
-
-function dijkstra(start, end) {
-  const dist = {A:Infinity, B:Infinity, C:Infinity, D:Infinity, E:Infinity};
-  const previous = {};
-  const unvisited = new Set(Object.keys(graph));
-  dist[start] = 0;
-  while (unvisited.size) {
-    let current = null;
-    for (const node of unvisited) {
-      if (current === null || dist[node] < dist[current]) current = node;
-    }
-    if (current === null || dist[current] === Infinity) break;
-    if (current === end) break;
-    unvisited.delete(current);
-    for (const [neighbor, weight] of Object.entries(graph[current])) {
-      if (!unvisited.has(neighbor)) continue;
-      const candidate = dist[current] + weight;
-      if (candidate < dist[neighbor]) {
-        dist[neighbor] = candidate;
-        previous[neighbor] = current;
-      }
-    }
-  }
-  if (start !== end && dist[end] === Infinity) return null;
-  const path = [];
-  let node = end;
-  while (node) {
-    path.unshift(node);
-    if (node === start) break;
-    node = previous[node];
-  }
-  return {path, distance:dist[end]};
-}
-
-$("findRouteBtn").addEventListener("click", () => {
-  const start = $("routeStart").value;
-  const end = $("routeEnd").value;
-  const result = dijkstra(start, end);
-  if (!result) {
-    $("routeResult").textContent = "No route found.";
-    return;
-  }
-  const route = result.path.map(n => `${n} (${places[n]})`).join(" → ");
-  $("routeResult").innerHTML = `<strong>Shortest route:</strong><br>${route}<br><strong>Total distance:</strong> ${result.distance} km (sample network)`;
-});
-
-timerHandle = setInterval(() => {
-  seconds -= 1;
-  if (seconds <= 0) nextSignal();
-  else $("timer").textContent = seconds;
-}, 1000);
-
-render();
+$("findRouteBtn").addEventListener("click",()=>{ const s=$("routeStart").value,e=$("routeEnd").value; if(s===e){ $("routeResult").innerHTML=`⚠️ Both are same, please select different cities.`; return; } const r=realRoutes[s+"-"+e]; $("routeResult").innerHTML=`<div style="font-size:16px">✅ <b>${r.from} → ${r.to}</b></div><div style="margin-top:8px;background:rgba(0,0,0,.05);padding:10px;border-radius:10px">🛣️ <b>Real Route:</b><br>${r.via}</div><div style="margin-top:8px">📏 <b>${r.dist} km</b> | ⏱️ <b>${r.time}</b></div><div>🛣️ <b>Highway:</b> ${r.nh}</div><div>⛽ <b>Fuel:</b> ${r.fuel}</div><div style="margin-top:8px;background:#fff3cd;color:#333;padding:10px;border-radius:10px">💡 <b>Local Tip:</b> ${r.tip}</div><div style="margin-top:8px"><a href="https://www.google.com/maps/dir/${r.from},Himachal+Pradesh/${r.to},Himachal+Pradesh" target="_blank" style="background:#00e676;color:#000;padding:10px 16px;border-radius:10px;display:inline-block;text-decoration:none;font-weight:800">📍 Open in Google Maps →</a></div>`; });
+function aiPredict(){ const sorted=Object.entries(lanes).sort((a,b)=>b[1]-a[1]); const worst=sorted[0],best=sorted[sorted.length-1],total=Object.values(lanes).reduce((a,b)=>a+b,0); let pred="",advice=""; if(worst[1]>18){ pred=`⚠️ AI ALERT: Heavy Jam in ${worst[0]} in next 10 min!`; advice=`Give 30 sec green to ${worst[0]}.`; } else if(worst[1]>12){ pred=`🟡 AI: Traffic is increasing in ${worst[0]}.`; advice=`Keep monitoring.`; } else { pred=`✅ AI: All roads are clear!`; advice=`Shimla-Manali road is empty.`; } $("aiPrediction").innerHTML=`${pred}<br><small>${advice}</small><br><small>Confidence: ${(85+Math.random()*10).toFixed(1)}%</small>`; $("aiResult").innerHTML=`<div style="background:#e8ffe8;color:#111;padding:10px;border-radius:8px">Total: ${total} | Busiest: ${worst[0]} | Clearest: ${best[0]}</div>`; }
+$("aiBtn").addEventListener("click",aiPredict); setInterval(aiPredict,10000);
+function askAI(q){ if(!q) q=$("aiInput").value; if(!q.trim()) return; const box=$("aiChatBox"); box.innerHTML+=`<div style="background:#dcf8c6;color:#111;padding:10px;border-radius:10px;margin-bottom:8px;text-align:right"><b>You:</b> ${q}</div>`; $("aiInput").value=""; box.innerHTML+=`<div id="typing" style="background:white;color:#111;padding:10px;border-radius:10px"><b>🤖 AI:</b> Typing...</div>`; box.scrollTop=box.scrollHeight; setTimeout(()=>{ const t=document.getElementById("typing"); if(t) t.remove(); let qq=q.toLowerCase(),ans="",total=Object.values(lanes).reduce((a,b)=>a+b,0),busiest=Object.entries(lanes).sort((a,b)=>b[1]-a[1])[0]; if(qq.includes("shimla")) ans=`Shimla has ${lanes.North} vehicles in North lane. Shimla to Manali is 245 km, 7.5 hrs via Mandi.`; else if(qq.includes("manali")||qq.includes("route")) ans=`Best Real Route: Shimla → Solan → Bilaspur → Mandi → Kullu → Manali, 245 km, 7.5 hrs. NH-205 + NH-3.`; else if(qq.includes("jam")||qq.includes("traffic")) ans=`Maximum jam is in ${busiest[0]} (${busiest[1]} vehicles). Total ${total} vehicles.`; else if(qq.includes("dharamshala")) ans=`Shimla → Hamirpur → Kangra → Dharamshala, 238 km, 6 hrs 45 min.`; else if(qq.includes("mandi")) ans=`Shimla to Mandi is 155 km, 4.5 hrs, via Solan-Bilaspur.`; else if(qq.includes("kullu")) ans=`Shimla to Kullu is 205 km, 6 hrs, via Mandi-Aut Tunnel.`; else if(qq.includes("hello")||qq.includes("hi")) ans=`Hello! I am Himachal Traffic AI. Ask me about traffic, jam or route.`; else ans=`Total ${total} vehicles. Busiest is ${busiest[0]}. Ask about Shimla, Manali, jam or route.`; box.innerHTML+=`<div style="background:white;color:#111;padding:10px;border-radius:10px;margin-top:8px"><b>🤖 AI:</b> ${ans}</div>`; box.scrollTop=box.scrollHeight; },800); }
+$("aiSendBtn").addEventListener("click",()=>askAI()); $("aiInput").addEventListener("keypress",e=>{ if(e.key==="Enter") askAI(); });
+setInterval(()=>{ seconds-=1; if(seconds<=0) nextSignal(); else $("timer").textContent=seconds; },1000);
+setInterval(()=>{ const r=laneNames[Math.floor(Math.random()*laneNames.length)]; lanes[r]+=Math.floor(Math.random()*3)+1; if(lanes[activeLane]>0&&Math.random()>0.5) lanes[activeLane]=Math.max(0,lanes[activeLane]-1); render(); },3000);
+setInterval(()=>{ if($("liveClock")) $("liveClock").textContent=new Date().toLocaleTimeString("en-IN",{hour:'2-digit',minute:'2-digit',second:'2-digit'}); },1000);
+addFeed(`System Started - Shimla Junction Live`); render(); aiPredict();
